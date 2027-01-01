@@ -1,0 +1,49 @@
+# ---------------------------------------------------------------------------
+# systemd unit for The Year We Lived
+#
+#   sudo cp deploy/cherished-memories.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cherished-memories
+#   sudo systemctl status cherished-memories
+#   journalctl -u cherished-memories -f
+#
+# Adjust User/Group and paths if you deploy somewhere other than
+# /var/www/cherished-memories.
+# ---------------------------------------------------------------------------
+[Unit]
+Description=The Year We Lived — private memories archive (Gunicorn)
+Documentation=file:///var/www/cherished-memories/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/cherished-memories
+EnvironmentFile=/var/www/cherished-memories/.env
+Environment=PATH=/var/www/cherished-memories/.venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+# Serve only on loopback; Nginx terminates TLS in front.
+ExecStart=/var/www/cherished-memories/.venv/bin/gunicorn --config deploy/gunicorn.conf.py app:app
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=35
+KillMode=mixed
+UMask=0027
+
+# --- Sandboxing (keeps everything outside the project read-only) -------------
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/www/cherished-memories/instance /var/www/cherished-memories/storage
+
+[Install]
+WantedBy=multi-user.target
