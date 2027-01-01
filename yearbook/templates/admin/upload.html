@@ -1,0 +1,131 @@
+{% extends "admin/base.html" %}
+{% block title %}Upload memories — Studio{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head">
+  <div>
+    <p class="admin-eyebrow">Bring the year in</p>
+    <h1 class="admin-title">Upload <em>memories.</em></h1>
+    <p class="admin-sub">Drop in photographs and films, give each one a caption if you like, then publish them to a group.</p>
+  </div>
+  <div class="admin-head__actions">
+    <a class="btn btn--ghost" href="{{ url_for('admin.media_library') }}">Open the library</a>
+  </div>
+</header>
+
+{% if not groups %}
+  <div class="admin-empty">
+    <span class="admin-empty__mark" aria-hidden="true">01</span>
+    <div>
+      <h2>Create a group before uploading.</h2>
+      <p>Every memory needs a home. Make the first group, then come back here to add its photographs and films.</p>
+      <div class="admin-empty__actions">
+        <a class="btn btn--light" href="{{ url_for('admin.group_new') }}">Create a group</a>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="uploader"
+       data-uploader
+       data-upload-url="{{ url_for('admin.upload_api') }}"
+       data-library-url="{{ url_for('admin.media_library') }}"
+       data-max-photo-bytes="{{ config.MAX_PHOTO_SIZE }}"
+       data-max-video-bytes="{{ config.MAX_VIDEO_SIZE }}"
+       data-max-files="{{ config.MAX_FILES_PER_UPLOAD }}"
+       data-max-total-bytes="{{ config.MAX_CONTENT_LENGTH }}"
+       data-image-exts=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif"
+       data-video-exts=".mp4,.m4v,.webm">
+
+    <div class="upload-grid">
+      <section class="form-card upload-meta" aria-labelledby="upload-details-title">
+        <h2 class="form-card__title" id="upload-details-title"><span>1</span> Where does it belong?</h2>
+
+        <div class="field">
+          <label class="field-label" for="upload-group">Group</label>
+          <select class="field-input" id="upload-group" data-upload-group>
+            {% for g in groups %}
+              <option value="{{ g.id }}" {% if selected_group == g.id or (not selected_group and loop.first) %}selected{% endif %}>{{ g.name }}{% if not g.is_active %} (hidden){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="upload-category">Category</label>
+            <select class="field-input" id="upload-category" data-upload-category>
+              {% for key, label in category_choices.items() %}
+                <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="upload-date">Date of memory</label>
+            <input class="field-input" type="date" id="upload-date" value="{{ today }}" required data-upload-date>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="upload-caption">Caption for files without their own</label>
+          <input class="field-input" type="text" id="upload-caption" maxlength="500" placeholder="Optional. You can also caption each file below." data-upload-default-caption autocomplete="off">
+        </div>
+
+        <p class="field-hint">These details apply to every file in this batch. You can edit each memory afterwards in the library.</p>
+      </section>
+
+      <section class="upload-drop" aria-labelledby="upload-drop-title">
+        <h2 class="form-card__title" id="upload-drop-title"><span>2</span> Drop the memories</h2>
+
+        <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="Choose photographs or films to add to the queue">
+          <span class="dropzone__icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="42" height="42"><path d="M24 32V11M16 18l8-8 8 8M8 33v6h32v-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </span>
+          <span class="dropzone__title">Drag photographs and films here</span>
+          <span class="dropzone__or">or <span class="dropzone__browse">browse your device</span></span>
+          <input class="visually-hidden" type="file" id="upload-files" tabindex="-1" data-file-input accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,.m4v" multiple>
+        </div>
+
+        <p class="dropzone__hint">
+          JPG, PNG, WebP, GIF or HEIC up to {{ limits.photo_mb }} MB each. MP4, M4V or WebM up to {{ limits.video_mb }} MB each.
+          Up to {{ limits.max_files }} files per upload, {{ limits.total_mb }} MB in total. MOV clips should be converted to MP4 first.
+        </p>
+      </section>
+    </div>
+
+    <section class="upload-queue" aria-labelledby="upload-queue-title">
+      <header class="upload-queue__head">
+        <h2 class="form-card__title" id="upload-queue-title"><span>3</span> Review and publish</h2>
+        <p class="upload-queue__summary" data-queue-summary aria-live="polite">No files chosen yet.</p>
+      </header>
+
+      <div class="upload-queue__empty" data-queue-empty>
+        <p>Nothing queued yet. Add photographs or films above and they will line up here for captions.</p>
+      </div>
+
+      <ul class="upload-list" data-upload-list aria-label="Files waiting to upload"></ul>
+
+      <div class="upload-result" data-upload-result hidden></div>
+
+      <div class="upload-publish" data-upload-publish>
+        <div class="upload-progress" data-upload-progress hidden>
+          <div class="upload-progress__meta">
+            <span data-progress-label>Uploading…</span>
+            <span data-progress-percent>0%</span>
+          </div>
+          <div class="upload-progress__track" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-track>
+            <span class="upload-progress__bar" data-progress-bar></span>
+          </div>
+        </div>
+
+        <div class="upload-publish__actions">
+          <button class="btn btn--ghost" type="button" data-clear-queue disabled>Clear queue</button>
+          <button class="btn btn--light btn--lg" type="button" data-upload-submit disabled>
+            Upload memories
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+        <p class="field-hint">Files upload straight to the archive. Keep this page open until the upload finishes.</p>
+      </div>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Edit ' ~ group.name if group else 'New group' }} — Studio{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head admin-head--compact">
+  <div>
+    <p class="admin-eyebrow">
+      <a class="admin-back" href="{{ url_for('admin.groups') }}">
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M16 10H5M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        All groups
+      </a>
+    </p>
+    <h1 class="admin-title">{% if group %}Edit <em>{{ group.name }}.</em>{% else %}A new chapter, <em>a new crowd.</em>{% endif %}</h1>
+    <p class="admin-sub">{% if group %}Update the name, story, cover, password or visibility. Its memories stay untouched.{% else %}Name the group, tell its story, and decide whether it needs a password.{% endif %}</p>
+  </div>
+</header>
+
+<form class="form-layout" method="post" enctype="multipart/form-data" action="{{ url_for('admin.group_edit', group_id=group.id) if group else url_for('admin.group_new') }}" data-group-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-card">
+    <div class="field">
+      <label class="field-label" for="group-name">Group name</label>
+      <input class="field-input" type="text" id="group-name" name="name" value="{{ form.name }}" required minlength="2" maxlength="100" autocomplete="off" placeholder="e.g. The Terrace Lot" data-group-name-input>
+      <p class="field-hint">What everyone actually calls this group. The public web address is created from it{% if group %} and stays <code>/g/{{ group.slug }}</code>{% endif %}.</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="group-description">Description</label>
+      <textarea class="field-input field-input--textarea" id="group-description" name="description" rows="6" maxlength="3000" placeholder="Who is this group? What was this year like with them?">{{ form.description }}</textarea>
+      <p class="field-hint">Shown on the group card and the chapter introduction. Up to 3,000 characters.</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="group-cover">Cover photograph</label>
+      <div class="cover-upload">
+        <input class="cover-upload__input" type="file" id="group-cover" name="cover" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" data-cover-input aria-describedby="cover-hint">
+      </div>
+      <p class="field-hint" id="cover-hint">
+        JPG, PNG, WebP, GIF or HEIC, up to {{ config.MAX_COVER_SIZE // (1024 * 1024) }} MB.{% if group and group.cover_image %} Leave empty to keep the current cover.{% endif %}
+      </p>
+    </div>
+
+    <fieldset class="fieldset">
+      <legend class="fieldset__legend">Password &amp; access</legend>
+      <div class="field">
+        <label class="field-label" for="group-password">Group password</label>
+        <div class="password-field">
+          <input class="field-input" type="password" id="group-password" name="password" autocomplete="new-password" maxlength="128" minlength="4" placeholder="{{ 'Leave blank to keep the current password' if group and group.has_password else 'Optional: set a password for this group' }}">
+          <button class="password-toggle" type="button" data-toggle-password aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="field-hint">
+          4–128 characters.
+          {% if group and group.has_password %}A password is currently saved.{% else %}No password is saved for this group yet.{% endif %}
+          {% if access_mode == 'locked' %}Group passwords are enforced right now.{% else %}Passwords are saved but not asked for while open preview is on.{% endif %}
+        </p>
+      </div>
+
+      {% if group and group.has_password %}
+        <label class="check-row" for="remove-password">
+          <input type="checkbox" id="remove-password" name="remove_password" {% if form.remove_password %}checked{% endif %}>
+          <span>
+            <strong>Remove the saved password</strong>
+            <small>This group will open without a key, even when group passwords are enforced.</small>
+          </span>
+        </label>
+      {% endif %}
+    </fieldset>
+
+    <label class="check-row check-row--single" for="group-active">
+      <input type="checkbox" id="group-active" name="is_active" {% if form.is_active %}checked{% endif %}>
+      <span>
+        <strong>Visible on the public archive</strong>
+        <small>Uncheck to hide this chapter from visitors without deleting anything.</small>
+      </span>
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn--light" type="submit">{{ 'Save changes' if group else 'Create group' }}</button>
+      <a class="btn btn--ghost" href="{{ url_for('admin.groups') }}">Cancel</a>
+    </div>
+  </div>
+
+  <aside class="cover-preview" aria-label="Cover preview">
+    <p class="admin-eyebrow">Card preview</p>
+    <div class="cover-preview__frame">
+      <img data-cover-preview src="{{ cover_url or '' }}" alt="Selected cover preview" {% if not cover_url %}hidden{% endif %}>
+      <div class="cover-preview__placeholder" data-cover-placeholder {% if cover_url %}hidden{% endif %}>
+        <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="17" cy="20" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m8 34 10-9 7 6 6-5 9 8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        <span>Cover photograph</span>
+      </div>
+    </div>
+    <p class="cover-preview__name" data-group-name-preview>{{ form.name or 'Untitled chapter' }}</p>
+    <p class="cover-preview__note">The cover is cropped to fit the chapter card and the full-screen introduction. Choose something that still feels like this group when it is cropped.</p>
+    {% if group %}
+      <div class="cover-preview__links">
+        <a class="text-link" href="{{ url_for('gallery.group_intro', slug=group.slug) }}" target="_blank" rel="noopener">Preview chapter <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="{{ url_for('admin.upload', group=group.id) }}">Upload to this group <span aria-hidden="true">→</span></a>
+      </div>
+    {% endif %}
+  </aside>
+</form>
+{% endblock %}

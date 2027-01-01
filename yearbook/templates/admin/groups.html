@@ -1,0 +1,85 @@
+{% extends "admin/base.html" %}
+{% block title %}Groups — Studio{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head">
+  <div>
+    <p class="admin-eyebrow">The Collective</p>
+    <h1 class="admin-title">Groups &amp; <em>their people.</em></h1>
+    <p class="admin-sub">Each group is its own chapter with its own cover, password and memories.</p>
+  </div>
+  <div class="admin-head__actions">
+    <a class="btn btn--light" href="{{ url_for('admin.group_new') }}">
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      New group
+    </a>
+  </div>
+</header>
+
+{% if rows %}
+  <div class="admin-group-list">
+    {% for row in rows %}
+      <article class="admin-group-row{% if not row.group.is_active %} is-hidden-group{% endif %}">
+        <a class="admin-group-row__cover" href="{{ url_for('admin.group_edit', group_id=row.group.id) }}" aria-label="Edit {{ row.group.name }}">
+          {% if row.cover_url %}
+            <img src="{{ row.cover_url }}" alt="" loading="lazy" decoding="async">
+          {% else %}
+            <span aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
+          {% endif %}
+        </a>
+
+        <div class="admin-group-row__main">
+          <div class="admin-group-row__titleline">
+            <h2><a href="{{ url_for('admin.group_edit', group_id=row.group.id) }}">{{ row.group.name }}</a></h2>
+            {% if row.group.is_active %}
+              <span class="badge badge--live">Visible</span>
+            {% else %}
+              <span class="badge badge--draft">Hidden</span>
+            {% endif %}
+            {% if row.group.has_password %}
+              <span class="badge badge--key">
+                <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+                Password set
+              </span>
+            {% endif %}
+          </div>
+          <p class="admin-group-row__desc">{{ row.group.description or 'No description yet.' }}</p>
+          <p class="admin-group-row__meta">
+            <span>/g/{{ row.group.slug }}</span>
+            <span>{{ row.stats.photos }} photograph{{ 's' if row.stats.photos != 1 else '' }}</span>
+            <span>{{ row.stats.videos }} film{{ 's' if row.stats.videos != 1 else '' }}</span>
+          </p>
+        </div>
+
+        <div class="admin-group-row__actions">
+          <a class="btn btn--small btn--ghost" href="{{ url_for('admin.group_edit', group_id=row.group.id) }}">Edit</a>
+          {% if row.group.is_active %}
+            <a class="btn btn--small btn--ghost" href="{{ url_for('gallery.group_intro', slug=row.group.slug) }}" target="_blank" rel="noopener">View</a>
+          {% else %}
+            <a class="btn btn--small btn--ghost" href="{{ url_for('gallery.group_intro', slug=row.group.slug) }}" target="_blank" rel="noopener">Preview</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin.group_toggle', group_id=row.group.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--small btn--ghost" type="submit">{{ 'Hide' if row.group.is_active else 'Show' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.group_delete', group_id=row.group.id) }}" data-confirm="Delete “{{ row.group.name }}” and all {{ row.stats.total }} of its memories? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--small btn--danger" type="submit">Delete</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="admin-empty">
+    <span class="admin-empty__mark" aria-hidden="true">01</span>
+    <div>
+      <h2>The first chapter is waiting.</h2>
+      <p>Create a group for a set of friends, give it a name and a cover, and it will appear on the public archive. You can add photographs and films straight after.</p>
+      <div class="admin-empty__actions">
+        <a class="btn btn--light" href="{{ url_for('admin.group_new') }}">Create the first group</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

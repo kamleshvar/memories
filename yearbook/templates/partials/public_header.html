@@ -1,0 +1,19 @@
+<header class="site-header" data-site-header>
+  <a class="brand" href="{{ url_for('gallery.home') }}" aria-label="The Year We Lived, home">
+    <span class="brand__mark" aria-hidden="true">26</span>
+    <span class="brand__text">The Year We Lived</span>
+  </a>
+  <nav class="site-nav" aria-label="Primary">
+    <a href="{{ url_for('gallery.home') }}#collective">The Collective</a>
+    <a href="{{ url_for('gallery.home') }}#reel">The Reel</a>
+    <a href="{{ url_for('gallery.home') }}#scenes">Scenes</a>
+    {% if is_admin_session %}
+      <a class="site-nav__studio" href="{{ url_for('admin.dashboard') }}">Studio</a>
+    {% else %}
+      <a class="site-nav__studio" href="{{ url_for('auth.login') }}">
+        Studio
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      </a>
+    {% endif %}
+  </nav>
+</header>

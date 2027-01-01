@@ -1,0 +1,125 @@
+{% extends "admin/base.html" %}
+{% block title %}Studio overview — The Year We Lived{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head">
+  <div>
+    <p class="admin-eyebrow">Overview</p>
+    <h1 class="admin-title">The archive, <em>at a glance.</em></h1>
+    <p class="admin-sub">Everything you have kept so far, and everything still waiting to be added.</p>
+  </div>
+  <div class="admin-head__actions">
+    <a class="btn btn--light" href="{{ url_for('admin.upload') }}">
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 13V4M6 7.5 10 3.5l4 4M3.5 13v3h13v-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      Upload memories
+    </a>
+  </div>
+</header>
+
+<section class="stat-grid" aria-label="Archive totals">
+  <article class="stat-card">
+    <p class="stat-card__label">Groups</p>
+    <p class="stat-card__value">{{ stats.groups }}</p>
+    <p class="stat-card__note">{{ stats.active_groups }} visible on the public archive</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-card__label">Photographs</p>
+    <p class="stat-card__value">{{ stats.photos }}</p>
+    <p class="stat-card__note">Full-size stills and their thumbnails</p>
+  </article>
+  <article class="stat-card">
+    <p class="stat-card__label">Films</p>
+    <p class="stat-card__value">{{ stats.videos }}</p>
+    <p class="stat-card__note">Streamed with seeking support</p>
+  </article>
+  <article class="stat-card stat-card--storage">
+    <p class="stat-card__label">Storage used</p>
+    <p class="stat-card__value">{{ stats.storage_used|filesize }}</p>
+    {% set total_space = stats.storage_used + stats.disk_free %}
+    {% set used_pct = (stats.storage_used / total_space * 100) if total_space else 0 %}
+    <div class="meter" role="img" aria-label="{{ '%.2f'|format(used_pct) }} percent of disk space used">
+      <span class="meter__fill" style="width: {{ [used_pct, 2]|max if used_pct > 0 else 0 }}%;"></span>
+    </div>
+    <p class="stat-card__note">{{ stats.disk_free|filesize }} free on disk</p>
+  </article>
+</section>
+
+<section class="admin-section" aria-labelledby="recent-heading">
+  <header class="admin-section__head">
+    <div>
+      <p class="admin-eyebrow">Fresh from the camera roll</p>
+      <h2 class="admin-section__title" id="recent-heading">Recent uploads</h2>
+    </div>
+    {% if recent_items %}<a class="text-link" href="{{ url_for('admin.media_library') }}">Open the library <span aria-hidden="true">→</span></a>{% endif %}
+  </header>
+
+  {% if recent_items %}
+    <div class="recent-grid">
+      {% for item in recent_items %}
+        <a class="recent-card" href="{{ url_for('admin.media_edit', media_id=item.id) }}" aria-label="Edit {{ item.caption or 'untitled memory' }}">
+          <span class="recent-card__frame">
+            {% if item.has_thumbnail %}
+              <img src="{{ item.thumb_url }}" alt="" loading="lazy" decoding="async" width="{{ item.width or 600 }}" height="{{ item.height or 400 }}">
+            {% else %}
+              <span class="recent-card__placeholder" aria-hidden="true">Film</span>
+            {% endif %}
+            {% if item.media_type == 'video' %}
+              <span class="recent-card__play" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+              </span>
+            {% endif %}
+          </span>
+          <span class="recent-card__body">
+            <span class="recent-card__caption">{{ item.caption or 'Untitled frame' }}</span>
+            <span class="recent-card__meta">{{ item.group.name }} / {{ item.date_label }}</span>
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="admin-empty">
+      <span class="admin-empty__mark" aria-hidden="true">∅</span>
+      <div>
+        <h3>No memories uploaded yet.</h3>
+        <p>Create a group, then drag your first photographs or films into the uploader. They will show up here immediately.</p>
+        <div class="admin-empty__actions">
+          {% if stats.groups == 0 %}
+            <a class="btn btn--light" href="{{ url_for('admin.group_new') }}">Create a group</a>
+            <a class="btn btn--ghost" href="{{ url_for('admin.upload') }}">Go to upload</a>
+          {% else %}
+            <a class="btn btn--light" href="{{ url_for('admin.upload') }}">Upload the first memories</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</section>
+
+<div class="admin-two-col">
+  <section class="admin-panel" aria-labelledby="access-heading">
+    <p class="admin-eyebrow">Who can see what</p>
+    <h2 class="admin-panel__title" id="access-heading">
+      {% if access_mode == 'locked' %}Group passwords are <em>switched on.</em>{% else %}Open preview is <em>on.</em>{% endif %}
+    </h2>
+    <p class="admin-panel__text">
+      {% if access_mode == 'locked' %}
+        Each group with a password asks for it before its page, gallery or media files will load.
+      {% else %}
+        Anyone with the link can wander through active groups right now. Saved group passwords are not being asked for.
+      {% endif %}
+    </p>
+    <a class="text-link" href="{{ url_for('admin.settings') }}">Manage access mode <span aria-hidden="true">→</span></a>
+  </section>
+
+  <section class="admin-panel" aria-labelledby="shortcuts-heading">
+    <p class="admin-eyebrow">Shortcuts</p>
+    <h2 class="admin-panel__title" id="shortcuts-heading">Keep the archive <em>moving.</em></h2>
+    <div class="shortcut-list">
+      <a href="{{ url_for('admin.group_new') }}">Create a new group <span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('admin.upload') }}">Upload photos and videos <span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('admin.media_library') }}">Edit captions and dates <span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('gallery.home') }}" target="_blank" rel="noopener">See the public archive <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</div>
+{% endblock %}

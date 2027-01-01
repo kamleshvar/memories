@@ -1,0 +1,43 @@
+{% macro media_card(item, index) %}
+{% set is_video = item.media_type == 'video' %}
+<button class="memory-card{% if is_video %} memory-card--video{% endif %}" type="button"
+  data-index="{{ index }}"
+  data-id="{{ item.id }}"
+  data-type="{{ item.media_type }}"
+  data-caption="{{ item.caption }}"
+  data-category-label="{{ item.category_label }}"
+  data-date-label="{{ item.date_label }}"
+  data-thumb-url="{{ item.thumb_url }}"
+  data-display-url="{{ item.display_url or '' }}"
+  data-stream-url="{{ item.stream_url or '' }}"
+  data-poster-url="{{ item.poster_url or '' }}"
+  data-duration-label="{{ item.duration_label }}"
+  data-download-url="{{ item.download_url }}"
+  data-has-thumb="{{ '1' if item.has_thumbnail else '0' }}"
+  aria-label="Open {{ 'film' if is_video else 'photograph' }}{% if item.caption %}: {{ item.caption }}{% endif %}">
+  <span class="memory-card__frame" style="aspect-ratio: {{ item.aspect_ratio }};">
+    {% if item.has_thumbnail %}
+      <img class="memory-card__img" src="{{ item.thumb_url }}" alt="{{ item.caption or ('Film from ' ~ item.date_label if is_video else 'Photograph from ' ~ item.date_label) }}" loading="lazy" decoding="async" width="{{ item.width or 800 }}" height="{{ item.height or 600 }}">
+    {% else %}
+      <span class="memory-card__placeholder" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><path d="M6 8h20v16H6zM6 14h20M12 8v16M20 8v16" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        <span>{{ 'Film' if is_video else 'Photograph' }}</span>
+      </span>
+    {% endif %}
+    {% if is_video %}
+      <span class="memory-card__play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+      </span>
+      {% if item.duration_label %}<span class="memory-card__duration">{{ item.duration_label }}</span>{% endif %}
+    {% endif %}
+    <span class="memory-card__view" aria-hidden="true">View</span>
+  </span>
+  <span class="memory-card__meta">
+    <span class="memory-card__caption">{{ item.caption or 'Untitled frame' }}</span>
+    <span class="memory-card__sub">
+      <span>{{ item.date_label }}</span>
+      <span>{{ item.category_label }}</span>
+    </span>
+  </span>
+</button>
+{% endmacro %}

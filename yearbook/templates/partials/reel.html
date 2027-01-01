@@ -1,0 +1,89 @@
+{# Animated photograph reel: Ken Burns drift, crossfades, pause/play, arrows,
+   swipe and a film strip.  Works without JavaScript (first frame is shown) and
+   never autoplays when the visitor prefers reduced motion. #}
+{% macro photo_reel(items, id, kicker, line1, emphasis, note, label) %}
+{% set total = items|length %}
+<section class="reel-section section" id="{{ id }}" aria-labelledby="{{ id }}-heading">
+  <header class="section-head">
+    <div data-reveal>
+      <p class="section-kicker">{{ kicker }}</p>
+      <h2 class="section-title" id="{{ id }}-heading">{{ line1 }}<br><em>{{ emphasis }}</em></h2>
+    </div>
+    <p class="section-note" data-reveal>{{ note }}</p>
+  </header>
+
+  <div class="reel" data-reel data-reel-interval="5200" data-reel-playing="true"
+       role="region" aria-roledescription="carousel" aria-label="{{ label }}">
+    <div class="reel__stage">
+      {% for item in items %}
+        <a class="reel__slide{% if loop.first %} is-active{% endif %}"
+           href="{{ item.href }}"
+           data-reel-slide
+           data-caption="{{ item.caption or 'Untitled frame' }}"
+           data-group="{{ item.group_name }}"
+           data-date="{{ item.date_label }}"
+           data-href="{{ item.href }}"
+           data-open-label="Open {{ item.group_name }}"
+           {% if loop.first %}aria-hidden="false" tabindex="0"{% else %}aria-hidden="true" tabindex="-1"{% endif %}
+           aria-label="Open {{ item.group_name }} memories">
+          <img class="reel__backdrop" src="{{ item.thumb_url }}" alt="" aria-hidden="true"
+               {% if loop.first %}loading="eager"{% else %}loading="lazy"{% endif %} decoding="async" draggable="false">
+          <img class="reel__photo" src="{{ item.display_url or item.thumb_url }}"
+               alt="{{ item.caption or ('Photograph from ' ~ item.date_label) }}"
+               width="{{ item.width or 800 }}" height="{{ item.height or 600 }}"
+               {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
+               decoding="async" draggable="false">
+        </a>
+      {% endfor %}
+      <div class="reel__shade" aria-hidden="true"></div>
+
+      <div class="reel__hud">
+        <p class="reel__count"><span data-reel-current>01</span><span class="reel__slash" aria-hidden="true">/</span><span>{{ '%02d'|format(total) }}</span></p>
+        <div class="reel__controls">
+          <button class="reel__btn" type="button" data-reel-prev aria-label="Previous photograph">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="reel__btn reel__toggle" type="button" data-reel-toggle aria-label="Pause slideshow">
+            <svg class="reel__icon-pause" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7 5v10M13 5v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="reel__icon-play" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6.5 4.8v10.4L15 10z" fill="currentColor"/></svg>
+          </button>
+          <button class="reel__btn" type="button" data-reel-next aria-label="Next photograph">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="reel__foot">
+        <div class="reel__meta">
+          <p class="reel__where">
+            <span data-reel-group>{{ items[0].group_name }}</span>
+            <span class="reel__sep" aria-hidden="true">/</span>
+            <span data-reel-date>{{ items[0].date_label }}</span>
+          </p>
+          <p class="reel__caption" data-reel-caption>{{ items[0].caption or 'Untitled frame' }}</p>
+        </div>
+        <a class="reel__open" href="{{ items[0].href }}" data-reel-open>
+          <span data-reel-open-label>Open {{ items[0].group_name }}</span>
+          <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </a>
+      </div>
+
+      <div class="reel__progress" aria-hidden="true"><span data-reel-progress></span></div>
+    </div>
+
+    {% if total > 1 %}
+      <div class="reel__film" data-reel-strip aria-label="Choose a photograph">
+        {% for item in items %}
+          <button class="reel__thumb{% if loop.first %} is-active{% endif %}" type="button"
+                  data-reel-thumb data-index="{{ loop.index0 }}"
+                  {% if loop.first %}aria-current="true"{% endif %}
+                  aria-label="Show photograph {{ loop.index }} of {{ total }}: {{ item.caption or 'Untitled frame' }}">
+            <img src="{{ item.thumb_url }}" alt="" loading="lazy" decoding="async"
+                 width="{{ item.width or 800 }}" height="{{ item.height or 600 }}">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endmacro %}

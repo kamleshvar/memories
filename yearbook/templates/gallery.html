@@ -1,0 +1,94 @@
+{% extends "public.html" %}
+{% from "partials/media_card.html" import media_card %}
+{% block title %}{{ group.name }} memories — The Year We Lived{% endblock %}
+{% block description %}Photographs and films from {{ group.name }}, kept in The Year We Lived 2026.{% endblock %}
+{% block body_class %}page-gallery{% endblock %}
+
+{% block content %}
+<header class="gallery-head">
+  <div class="gallery-head__top">
+    <a class="back-link" href="{{ url_for('gallery.group_intro', slug=group.slug) }}">
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M16 10H5M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      {{ group.name }}
+    </a>
+    <p class="gallery-head__count"><span data-visible-count>{{ items|length }}</span> of {{ result.total }} frame{{ 's' if result.total != 1 else '' }} showing</p>
+  </div>
+
+  <div class="gallery-head__title-row">
+    <div>
+      <p class="gallery-head__kicker">Inside the chapter</p>
+      <h1 class="gallery-head__title">{{ group.name }} <em>memories</em></h1>
+    </div>
+    <p class="gallery-head__note">{{ stats.photos }} photograph{{ 's' if stats.photos != 1 else '' }} and {{ stats.videos }} film{{ 's' if stats.videos != 1 else '' }}, kept as they happened.</p>
+  </div>
+
+  <nav class="filters" aria-label="Filter memories" data-filters>
+    {% for f in filters %}
+      <a class="filter-chip{% if f.key == filter_name %} is-active{% endif %}"
+         href="{{ url_for('gallery.memories', slug=group.slug, filter=f.key) }}"
+         data-filter="{{ f.key }}"
+         {% if f.key == filter_name %}aria-current="true"{% endif %}>
+        <span>{{ f.label }}</span>
+        <span class="filter-chip__count">{{ f.count }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+</header>
+
+<section class="gallery-body" aria-label="{{ group.name }} memories">
+  <div class="gallery-status" role="status" aria-live="polite" data-results-status></div>
+
+  <div class="masonry"
+       data-masonry
+       data-group-slug="{{ group.slug }}"
+       data-api-url="{{ url_for('gallery.memories_api', slug=group.slug) }}"
+       data-filter="{{ filter_name }}"
+       data-page="{{ result.page }}"
+       data-pages="{{ result.pages }}"
+       data-total="{{ result.total }}"
+       data-per-page="{{ result.per_page }}"
+       data-shown="{{ items|length }}"
+       {% if not items %}hidden{% endif %}>
+    {% for item in items %}
+      {{ media_card(item, loop.index0) }}
+    {% endfor %}
+  </div>
+
+  <div class="empty-state empty-state--gallery" data-empty-state {% if items %}hidden{% endif %}>
+    <span class="empty-state__mark" aria-hidden="true">∅</span>
+    <div class="empty-state__copy">
+      <h2 data-empty-title>
+        {% if filter_name == 'all' %}This chapter is waiting for its first frame.{% else %}Nothing under this filter. Yet.{% endif %}
+      </h2>
+      <p data-empty-text>
+        {% if filter_name == 'all' %}Photographs and films will appear here as soon as they are added in the studio.{% else %}Try another filter, or step back and look at everything this chapter holds.{% endif %}
+      </p>
+      <a class="btn btn--ghost" href="{{ url_for('gallery.memories', slug=group.slug, filter='all') }}" data-reset-filter {% if filter_name == 'all' %}hidden{% endif %}>View all memories</a>
+      {% if is_admin_session and filter_name == 'all' %}
+        <a class="btn btn--light" href="{{ url_for('admin.upload', group=group.id) }}">Add memories to {{ group.name }}</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="gallery-foot" data-gallery-foot {% if not items %}hidden{% endif %}>
+    <p class="gallery-foot__progress">
+      Showing <span data-shown-count>{{ items|length }}</span> of <span data-total-count>{{ result.total }}</span> memories
+    </p>
+    <a class="btn btn--ghost load-more"
+       data-load-more
+       href="{% if result.has_next %}{{ url_for('gallery.memories', slug=group.slug, filter=filter_name, page=result.next_page) }}{% else %}#{% endif %}"
+       {% if not result.has_next %}hidden{% endif %}>
+      Load more memories
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 4v11M5.5 10.5 10 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </a>
+    <p class="gallery-foot__end" data-gallery-end {% if result.has_next or not items %}hidden{% endif %}>You’ve reached the end of this chapter.</p>
+  </div>
+</section>
+
+{% include "partials/lightbox.html" %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='js/gallery.js') }}" defer></script>
+{% endblock %}

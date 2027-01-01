@@ -1,0 +1,30 @@
+{% extends "public.html" %}
+{% block title %}Unlock {{ group.name }} — The Year We Lived{% endblock %}
+{% block description %}This chapter is private. Enter its password to step inside.{% endblock %}
+{% block body_class %}page-unlock{% endblock %}
+
+{% block content %}
+<section class="unlock" aria-labelledby="unlock-title">
+  <div class="unlock__panel" data-reveal>
+    <p class="unlock__kicker">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4.5 7V5.2a3.5 3.5 0 0 1 7 0V7M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      Private chapter
+    </p>
+    <h1 class="unlock__title" id="unlock-title">{{ group.name }}<br><em>is kept for its people.</em></h1>
+    <p class="unlock__text">This gallery has its own key. Enter the password shared with your group to open it. Other chapters stay closed.</p>
+
+    <form class="unlock__form" method="post" action="{{ url_for('gallery.unlock', slug=group.slug) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label class="field-label" for="group-password">Group password</label>
+      <div class="password-field">
+        <input class="field-input" type="password" id="group-password" name="password" required autofocus autocomplete="off" maxlength="128" placeholder="Enter your group’s password">
+        <button class="password-toggle" type="button" data-toggle-password aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+      <button class="btn btn--light btn--lg btn--full" type="submit">Unlock this chapter</button>
+    </form>
+
+    <a class="text-link" href="{{ url_for('gallery.home') }}#collective">Back to all chapters</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+<footer class="site-footer">
+  <div class="site-footer__top">
+    <p class="site-footer__big">The year is over.<br><em>The story isn’t.</em></p>
+    <div class="site-footer__cols">
+      <div class="site-footer__col">
+        <p class="site-footer__label">Inside the archive</p>
+        <a href="{{ url_for('gallery.home') }}#collective">The Collective</a>
+        <a href="{{ url_for('gallery.home') }}#scenes">Scenes</a>
+        <a href="{{ url_for('gallery.home') }}#manifesto">Why this exists</a>
+      </div>
+      <div class="site-footer__col">
+        <p class="site-footer__label">For the keeper</p>
+        {% if is_admin_session %}
+          <a href="{{ url_for('admin.dashboard') }}">Studio dashboard</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Studio sign in</a>
+        {% endif %}
+        <a href="https://{{ site.domain }}" rel="noopener">kamleshvar.online</a>
+      </div>
+    </div>
+  </div>
+  <div class="site-footer__base">
+    <span>© 2026–{{ current_year }} The Year We Lived.</span>
+    <span>2026 — forever in memories.</span>
+  </div>
+</footer>

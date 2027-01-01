@@ -1,0 +1,79 @@
+{% extends "admin/base.html" %}
+{% block title %}Settings — Studio{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head">
+  <div>
+    <p class="admin-eyebrow">How the doors work</p>
+    <h1 class="admin-title">Access <em>&amp; settings.</em></h1>
+    <p class="admin-sub">Decide whether group passwords are asked for. Everything else about the archive stays the same.</p>
+  </div>
+</header>
+
+<div class="settings-grid">
+  <section class="form-card" aria-labelledby="access-mode-title">
+    <h2 class="form-card__title" id="access-mode-title">Group password gate</h2>
+    <p class="admin-panel__text">Each group can hold its own password. This switch decides whether those passwords are enforced when someone opens a group, its gallery, its cover or any of its media files.</p>
+
+    <form method="post" action="{{ url_for('admin.settings') }}" class="access-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label class="radio-card{% if mode == 'open' %} is-selected{% endif %}">
+        <input type="radio" name="access_mode" value="open" {% if mode == 'open' %}checked{% endif %}>
+        <span class="radio-card__body">
+          <span class="radio-card__head">
+            <strong>Open preview</strong>
+            {% if mode == 'open' %}<span class="badge badge--live">Active now</span>{% endif %}
+          </span>
+          <span class="radio-card__text">No password page at all for now. Anyone with the link can view active groups. Group passwords are still saved safely, ready for later.</span>
+        </span>
+      </label>
+
+      <label class="radio-card{% if mode == 'locked' %} is-selected{% endif %}">
+        <input type="radio" name="access_mode" value="locked" {% if mode == 'locked' %}checked{% endif %}>
+        <span class="radio-card__body">
+          <span class="radio-card__head">
+            <strong>Require group passwords</strong>
+            {% if mode == 'locked' %}<span class="badge badge--live">Active now</span>{% endif %}
+          </span>
+          <span class="radio-card__text">A group with a saved password asks for it before anything inside can be seen. Each unlocked group gets its own separate session. Groups without a password stay open. You, the keeper, can always see everything.</span>
+        </span>
+      </label>
+
+      <div class="form-actions">
+        <button class="btn btn--light" type="submit">Save access mode</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="settings-side">
+    <section class="admin-panel">
+      <p class="admin-eyebrow">Right now</p>
+      <h2 class="admin-panel__title">
+        {% if enforced %}Locked groups ask <em>for their key.</em>{% else %}The archive is <em>open to the link.</em>{% endif %}
+      </h2>
+      <p class="admin-panel__text">
+        {% if enforced %}
+          {{ locked_groups }} group{{ 's' if locked_groups != 1 else '' }} currently {{ 'have' if locked_groups != 1 else 'has' }} a password saved. Visitors only see inside a protected group after entering its own password.
+        {% else %}
+          {{ locked_groups }} group{{ 's' if locked_groups != 1 else '' }} already {{ 'have' if locked_groups != 1 else 'has' }} a password saved, but none are being asked for while open preview is on.
+        {% endif %}
+      </p>
+      <a class="text-link" href="{{ url_for('admin.groups') }}">Set or change group passwords <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="admin-panel">
+      <p class="admin-eyebrow">Keeper credentials</p>
+      <h2 class="admin-panel__title">One keeper. <em>One key.</em></h2>
+      <p class="admin-panel__text">The master password is read from the server environment (<code>ADMIN_PASSWORD_HASH</code> or <code>ADMIN_PASSWORD</code>). It is never shown here and never sent to the browser.</p>
+      <p class="admin-panel__text">To change it, edit <code>.env</code> on the server and restart the app, or run <code>flask --app run sync-admin</code>. There is no registration page and no second administrator.</p>
+    </section>
+
+    <section class="admin-panel">
+      <p class="admin-eyebrow">Session</p>
+      <h2 class="admin-panel__title">You will be <em>signed out automatically.</em></h2>
+      <p class="admin-panel__text">Studio sessions end after {{ (config.ADMIN_IDLE_TIMEOUT.total_seconds() // 60)|int }} minutes of inactivity, and always after {{ (config.ADMIN_ABSOLUTE_TIMEOUT.total_seconds() // 3600)|int }} hours. Group unlocks last {{ (config.GROUP_UNLOCK_LIFETIME.total_seconds() // 3600)|int }} hours.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "admin/base.html" %}
+{% block title %}Edit memory — Studio{% endblock %}
+
+{% block admin_content %}
+<header class="admin-head admin-head--compact">
+  <div>
+    <p class="admin-eyebrow">
+      <a class="admin-back" href="{{ url_for('admin.media_library', group=media.group_id) }}">
+        <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M16 10H5M9.5 5.5 5 10l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        Back to library
+      </a>
+    </p>
+    <h1 class="admin-title">Edit <em>this memory.</em></h1>
+    <p class="admin-sub">{{ media.original_filename }} &nbsp;/&nbsp; uploaded {{ media.created_at|date_short }} &nbsp;/&nbsp; {{ media.file_size|filesize }}</p>
+  </div>
+</header>
+
+<div class="media-edit">
+  <section class="media-edit__preview" aria-label="Media preview">
+    <div class="media-edit__stage">
+      {% if media.media_type == 'video' %}
+        <video controls playsinline preload="metadata" {% if preview.poster_url %}poster="{{ preview.poster_url }}"{% endif %} src="{{ preview.stream_url }}">
+          Your browser cannot play this film. <a href="{{ preview.stream_url }}">Download it instead</a>.
+        </video>
+      {% else %}
+        <img src="{{ preview.display_url }}" alt="{{ media.caption or 'Selected photograph' }}">
+      {% endif %}
+    </div>
+    <p class="media-edit__filename">
+      <span>{{ 'Film' if media.media_type == 'video' else 'Photograph' }}</span>
+      <span>{{ media.width or '?' }} × {{ media.height or '?' }}{% if media.duration %} &nbsp;/&nbsp; {{ media.duration|duration }}{% endif %}</span>
+    </p>
+  </section>
+
+  <div class="media-edit__side">
+    <form class="form-card" method="post" action="{{ url_for('admin.media_edit', media_id=media.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label class="field-label" for="media-caption">Caption</label>
+        <textarea class="field-input field-input--textarea" id="media-caption" name="caption" rows="4" maxlength="500" placeholder="What happened here? Who is in it? Why does it matter?">{{ form.caption }}</textarea>
+        <p class="field-hint">Shown under the frame and in the viewer. Leave empty for “Untitled frame”.</p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="media-category">Category</label>
+          <select class="field-input" id="media-category" name="category">
+            {% for key, label in category_labels.items() %}
+              <option value="{{ key }}" {% if form.category == key %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="media-date">Date of memory</label>
+          <input class="field-input" type="date" id="media-date" name="captured_at" value="{{ form.captured_at }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="media-group">Belongs to group</label>
+        <select class="field-input" id="media-group" name="group_id" required>
+          {% for g in groups %}
+            <option value="{{ g.id }}" {% if form.group_id == g.id %}selected{% endif %}>{{ g.name }}{% if not g.is_active %} (hidden){% endif %}</option>
+          {% endfor %}
+        </select>
+        <p class="field-hint">Moving the memory hands it to another chapter. The file itself stays where it is.</p>
+      </div>
+
+      {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+
+      <div class="form-actions">
+        <button class="btn btn--light" type="submit">Save changes</button>
+        <a class="btn btn--ghost" href="{{ url_for('admin.media_library', group=media.group_id) }}">Cancel</a>
+      </div>
+    </form>
+
+    <div class="danger-zone">
+      <p class="danger-zone__title">Let this memory go</p>
+      <p class="danger-zone__text">Deleting removes the original file, its thumbnail and its entry in the library. It cannot be recovered.</p>
+      <form method="post" action="{{ url_for('admin.media_delete', media_id=media.id) }}" data-confirm="Delete this {{ 'film' if media.media_type == 'video' else 'photograph' }} permanently? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--small btn--danger" type="submit">Delete this memory</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

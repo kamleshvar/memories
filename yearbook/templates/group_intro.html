@@ -1,0 +1,93 @@
+{% extends "public.html" %}
+{% from "partials/reel.html" import photo_reel %}
+{% block title %}{{ group.name }} — The Year We Lived{% endblock %}
+{% block description %}{{ group.description[:150] if group.description else 'A chapter from The Year We Lived, 2026.' }}{% endblock %}
+{% block body_class %}page-group{% endblock %}
+
+{% block content %}
+<section class="group-hero" aria-labelledby="group-title">
+  <div class="group-hero__backdrop">
+    {% if cover_url %}
+      <img class="group-hero__img" src="{{ cover_url }}" alt="Cover photograph for {{ group.name }}" data-group-cover fetchpriority="high" decoding="async">
+    {% else %}
+      <div class="group-hero__fallback" aria-hidden="true" data-group-cover>
+        <span>{{ '%02d'|format(chapter) if chapter else '26' }}</span>
+      </div>
+    {% endif %}
+  </div>
+  <div class="group-hero__shade" aria-hidden="true"></div>
+
+  <div class="group-hero__inner">
+    <nav class="crumbs" aria-label="Breadcrumb" data-reveal>
+      <a href="{{ url_for('gallery.home') }}#collective">The Collective</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ group.name }}</span>
+    </nav>
+
+    <div class="group-hero__content">
+      <p class="group-hero__chapter" data-reveal>
+        Chapter {{ '%02d'|format(chapter) if chapter else '—' }}
+        {% if not group.is_active %}<span class="badge badge--draft">Hidden preview</span>{% endif %}
+      </p>
+      <h1 class="group-hero__title" id="group-title" data-reveal>{{ group.name }}</h1>
+      <p class="group-hero__desc" data-reveal>{{ group.description or 'A chapter still being written. The frames are on their way.' }}</p>
+
+      <dl class="group-hero__stats" data-reveal>
+        <div>
+          <dt>Photographs</dt>
+          <dd>{{ stats.photos }}</dd>
+        </div>
+        <div>
+          <dt>Films</dt>
+          <dd>{{ stats.videos }}</dd>
+        </div>
+        <div>
+          <dt>Total memories</dt>
+          <dd>{{ stats.total }}</dd>
+        </div>
+      </dl>
+
+      <div class="group-hero__actions" data-reveal>
+        <a class="btn btn--light btn--lg" href="{{ url_for('gallery.memories', slug=group.slug) }}">
+          Explore memories
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </a>
+        <a class="btn btn--ghost" href="{{ url_for('gallery.home') }}#collective">All chapters</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if reel %}
+{{ photo_reel(
+  reel,
+  id='chapter-reel',
+  kicker='The chapter, in motion',
+  line1='The whole chapter,',
+  emphasis='set in motion.',
+  note='Photographs from ' ~ group.name ~ ', played back slowly in the order they happened. Pause on any frame, or skip ahead with the strip below.',
+  label='Animated reel of photographs from ' ~ group.name
+) }}
+{% endif %}
+
+<section class="group-invite section" aria-labelledby="invite-heading">
+  <div class="group-invite__inner" data-reveal>
+    <p class="section-kicker">{{ 'Keep looking' if stats.total else 'An empty page, for now' }}</p>
+    <h2 class="group-invite__title" id="invite-heading">
+      {% if stats.total %}
+        There’s more where<br><em>these came from.</em>
+      {% else %}
+        This chapter is waiting<br><em>for its first frame.</em>
+      {% endif %}
+    </h2>
+    {% if stats.total %}
+      <a class="btn btn--light btn--lg" href="{{ url_for('gallery.memories', slug=group.slug) }}">
+        Explore all {{ stats.total }} memor{{ 'y' if stats.total == 1 else 'ies' }}
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </a>
+    {% elif is_admin_session %}
+      <a class="btn btn--light btn--lg" href="{{ url_for('admin.upload', group=group.id) }}">Upload the first memories</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
